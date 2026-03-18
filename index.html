@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Coordinate Collection | Tech Era</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            touch-action: none;
+            font-family: "Orbitron", "Microsoft Yahei", "PingFang SC", monospace;
+            background: #000;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap');
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            image-rendering: pixelated;
+            background: #000;
+        }
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(180deg, #0a192f, #64ffda, #0a192f);
+            background-size: 200% 200%;
+            animation: bgFlow 20s ease infinite;
+            color: #64ffda;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            padding: 20px;
+            background-image: 
+                linear-gradient(rgba(100, 255, 218, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(100, 255, 218, 0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        @keyframes bgFlow {
+            0% { background-position: 0% 0%; }
+            50% { background-position: 100% 100%; }
+            100% { background-position: 0% 0%; }
+        }
+        .start-title {
+            font-size: 36px;
+            margin-bottom: 50px;
+            text-align: center;
+            text-shadow: 0 0 10px #64ffda, 0 0 20px rgba(100, 255, 218, 0.5);
+            letter-spacing: 4px;
+            font-weight: 700;
+        }
+        .character-select {
+            display: flex;
+            gap: 60px;
+            margin-bottom: 60px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .character {
+            width: 140px;
+            height: 180px;
+            border: 2px solid #64ffda;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(10, 25, 47, 0.8);
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(100, 255, 218, 0.2);
+        }
+        .character:hover {
+            background: rgba(10, 25, 47, 0.9);
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px rgba(100, 255, 218, 0.4);
+        }
+        .character.selected {
+            border-color: #64ffda;
+            background: rgba(10, 25, 47, 0.95);
+            box-shadow: 0 0 30px rgba(100, 255, 218, 0.6);
+        }
+        .character-img {
+            width: 80px;
+            height: 100px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border: 1px solid #64ffda;
+        }
+        .character-name {
+            font-size: 20px;
+            text-shadow: 0 0 5px #64ffda;
+            letter-spacing: 2px;
+        }
+        .start-btn {
+            padding: 18px 50px;
+            font-size: 22px;
+            background: linear-gradient(90deg, #0a192f, #64ffda);
+            color: #0a192f;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(100, 255, 218, 0.3);
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        .start-btn:disabled {
+            background: #334155;
+            color: #64748b;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        .start-btn:not(:disabled):hover {
+            background: linear-gradient(90deg, #64ffda, #0a192f);
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(100, 255, 218, 0.5);
+        }
+        #gameOver {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(10, 25, 47, 0.95);
+            background-image: 
+                linear-gradient(rgba(100, 255, 218, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(100, 255, 218, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: #64ffda;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+        .final-score {
+            font-size: 40px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #64ffda;
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+        .game-over-tips {
+            font-size: 22px;
+            margin-bottom: 30px;
+            color: #a8f0e1;
+            letter-spacing: 2px;
+        }
+        .video-container {
+            width: 80%;
+            max-width: 800px;
+            aspect-ratio: 16/9;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(100, 255, 218, 0.3);
+            border: 1px solid #64ffda;
+        }
+        .game-over-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Start Screen -->
+<div id="startScreen">
+    <div class="start-title">Coordinate Collection | Tech Era</div>
+    <div class="character-select">
+        <div class="character" id="maleChar" data-role="male">
+            <img src="male_player.png" class="character-img" alt="Male Character">
+            <div class="character-name">Explorer</div>
+        </div>
+        <div class="character" id="femaleChar" data-role="female">
+            <img src="female_player.png" class="character-img" alt="Female Character">
+            <div class="character-name">Navigator</div>
+        </div>
+    </div>
+    <button class="start-btn" id="startBtn" disabled>Start Program</button>
+</div>
+
+<!-- Game Canvas -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- Game Over Screen -->
+<div id="gameOver">
+    <div class="final-score" id="finalScore">SCORE: 0</div>
+    <div class="game-over-tips">Mission Complete | View Data Report</div>
+    <div class="video-container">
+        <video class="game-over-video" controls>
+            <source src="achievement.mp4" type="video/mp4">
+            Your browser does not support video playback.
+        </video>
+    </div>
+</div>
+
+<script>
+    // ====================== Core Configuration (Tech Style) ======================
+    const config = {
+        gameTime: 60,
+        scoreThreshold: -150,
+        goodScore: 100,
+        badScore: -50,
+        fallSpeed: 0.7,
+        playerSpeed: 8,
+        obstacleSpawnStart: 10,
+        obstacleSpawnInterval: 6,
+        targetSize: 130, // Target size 130px
+        obstacleSize: {w: 120, h: 120},
+        axis: {
+            lineColor: '#64ffda', // Tech Cyan
+            textColor: '#64ffda',
+            fontSize: 26, // Stylized font size
+            lineWidth: 2,
+            glow: true // Axis glow effect
+        },
+        totalShowTime: 50,
+        targetCount: 13,
+        audio: {
+            bgm: 'bgm.mp3',
+            collect: 'collect.mp3',
+            hit: 'hit.mp3',
+            volume: { bgm: 0.5, effect: 0.7 }
+        }
+    };
+
+    // ====================== Target Data ======================
+    const targetItemsConfig = [
+        { id: 1, img: "1n.png",  value: -10910,    label: "-10910m"        },
+        { id: 2, img: "2n.png",  value: -10909,    label: "-10909m"        },
+        { id: 3, img: "3n.png",  value: -1500,     label: "-1500m"         },
+        { id: 4, img: "4n.png",  value: 0,         label: "0m"             },
+        { id: 5, img: "5n.png",  value: 0,         label: "0m"             },
+        { id: 6, img: "6n.png",  value: 40,        label: "40m"            },
+        { id: 7, img: "7n.png",  value: 625,       label: "625m"           },
+        { id: 8, img: "8n.png",  value: 3108,      label: "3108m"          },
+        { id: 9, img: "9n.png",  value: 6000,      label: "6000m"          },
+        { id:10, img: "10n.png", value: 400000,    label: "400km"          },
+        { id:11, img: "11n.png", value: 405500000, label: "405500km"       },
+        { id:12, img: "12n.png", value: 45000000000, label: "45000000km" },
+        { id:13, img: "13n.png", value: 54600000000, label: "54600000km" }
+    ];
+
+    // ====================== Game State ======================
+    const gameState = {
+        canvas: document.getElementById('gameCanvas'),
+        ctx: null,
+        score: 0,
+        timeLeft: config.gameTime,
+        isGameOver: false,
+        startTime: 0,
+        player: { x:0, y:0, w:120, h:140, img: new Image(), selectedRole: '' },
+        targets: [], spawnedTargetIds: new Set(),
+        obstacles: [], obstacleImgs: [], lastObstacleSpawnTime:0,
+        touchStartX:0, timer:null, animationFrame:null,
+        audio: { bgm:null, collect:null, hit:null, loaded:false }
+    };
+
+    // ====================== Initialization ======================
+    function init() {
+        gameState.ctx = gameState.canvas.getContext('2d');
+        gameState.ctx.imageSmoothingEnabled = true;
+        gameState.ctx.imageSmoothingQuality = "high";
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        preloadAudio();
+        initStartScreen();
+        preloadObstacleImages();
+    }
+
+    function preloadAudio() {
+        gameState.audio.bgm = new Audio(config.audio.bgm);
+        gameState.audio.collect = new Audio(config.audio.collect);
+        gameState.audio.hit = new Audio(config.audio.hit);
+        gameState.audio.bgm.loop = true;
+        gameState.audio.bgm.volume = config.audio.volume.bgm;
+        gameState.audio.collect.volume = config.audio.volume.effect;
+        gameState.audio.hit.volume = config.audio.volume.effect;
+        gameState.audio.loaded = true;
+    }
+
+    function playAudio(type) {
+        if (!gameState.audio.loaded) return;
+        const audio = gameState.audio[type];
+        if (!audio) return;
+        audio.currentTime = 0;
+        audio.play().catch(err => {
+            document.addEventListener('click',()=>{audio.play()},{once:true})
+        });
+    }
+
+    function resizeCanvas() {
+        gameState.canvas.width = window.innerWidth;
+        gameState.canvas.height = window.innerHeight;
+        gameState.player.x = gameState.canvas.width / 2;
+        gameState.player.y = gameState.canvas.height - gameState.player.h - 20;
+    }
+
+    function preloadObstacleImages() {
+        for (let i=1; i<=10; i++) {
+            const img = new Image();
+            img.src = `obstacle${i}.png`;
+            gameState.obstacleImgs.push(img);
+        }
+    }
+
+    function initStartScreen() {
+        const maleChar = document.getElementById('maleChar');
+        const femaleChar = document.getElementById('femaleChar');
+        const startBtn = document.getElementById('startBtn');
+
+        [maleChar, femaleChar].forEach(char => {
+            char.addEventListener('click', () => {
+                [maleChar, femaleChar].forEach(c => c.classList.remove('selected'));
+                char.classList.add('selected');
+                gameState.player.selectedRole = char.dataset.role;
+                gameState.player.img.src = gameState.player.selectedRole === 'male' ? 'male_player.png' : 'female_player.png';
+                startBtn.disabled = false;
+            });
+        });
+
+        startBtn.addEventListener('click', () => {
+            document.getElementById('startScreen').style.display = 'none';
+            gameState.canvas.style.display = 'block';
+            playAudio('bgm');
+            startGame();
+        });
+    }
+
+    // ====================== Game Logic ======================
+    function startGame() {
+        gameState.score = 0;
+        gameState.timeLeft = config.gameTime;
+        gameState.isGameOver = false;
+        gameState.startTime = Date.now();
+        gameState.targets = [];
+        gameState.spawnedTargetIds.clear();
+        gameState.obstacles = [];
+        gameState.lastObstacleSpawnTime = 0;
+
+        gameLoop();
+
+        gameState.timer = setInterval(() => {
+            gameState.timeLeft--;
+            if (gameState.timeLeft <= 0) endGame();
+        },1000);
+
+        gameState.canvas.addEventListener('touchstart', (e)=>{
+            gameState.touchStartX = e.touches[0].clientX;
+        });
+        gameState.canvas.addEventListener('touchmove', (e)=>{
+            const dx = e.touches[0].clientX - gameState.touchStartX;
+            gameState.player.x += dx/3;
+            gameState.player.x = Math.max(gameState.player.w/2, Math.min(gameState.canvas.width-gameState.player.w/2, gameState.player.x));
+            gameState.touchStartX = e.touches[0].clientX;
+        });
+
+        document.addEventListener('keydown', (e)=>{
+            if (e.key === 'ArrowLeft') gameState.player.x -= config.playerSpeed;
+            if (e.key === 'ArrowRight') gameState.player.x += config.playerSpeed;
+            gameState.player.x = Math.max(gameState.player.w/2, Math.min(gameState.canvas.width-gameState.player.w/2, gameState.player.x));
+        });
+    }
+
+    // Draw Tech-Style Background (Grid + Dynamic Gradient)
+    function drawUnifiedBackground() {
+        const ctx = gameState.ctx;
+        const time = Date.now() / 15000;
+        const gradient = ctx.createLinearGradient(
+            0, 0, 
+            gameState.canvas.width * Math.sin(time), 
+            gameState.canvas.height * Math.cos(time)
+        );
+        gradient.addColorStop(0, '#0a192f');
+        gradient.addColorStop(0.5, '#64ffda');
+        gradient.addColorStop(1, '#0a192f');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0,0,gameState.canvas.width,gameState.canvas.height);
+        
+        // Tech Grid Texture
+        ctx.strokeStyle = 'rgba(100, 255, 218, 0.1)';
+        ctx.lineWidth = 1;
+        const gridSize = 40;
+        for(let x=0; x<gameState.canvas.width; x+=gridSize) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, gameState.canvas.height);
+            ctx.stroke();
+        }
+        for(let y=0; y<gameState.canvas.height; y+=gridSize) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(gameState.canvas.width, y);
+            ctx.stroke();
+        }
+
+        // Tech Scan Line Effect
+        const scanY = (gameState.canvas.height * Math.sin(Date.now() / 5000)) + gameState.canvas.height/2;
+        ctx.strokeStyle = 'rgba(100, 255, 218, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, scanY);
+        ctx.lineTo(gameState.canvas.width, scanY);
+        ctx.stroke();
+    }
+
+    // Draw Tech-Style Axis (Glow + Stylized Font)
+    function drawAxis() {
+        const ctx = gameState.ctx;
+        const axisX = gameState.canvas.width / 2;
+
+        if(config.axis.glow) {
+            ctx.shadowColor = 'rgba(100, 255, 218, 0.9)';
+            ctx.shadowBlur = 8;
+        }
+        ctx.beginPath();
+        ctx.moveTo(axisX,0);
+        ctx.lineTo(axisX,gameState.canvas.height);
+        ctx.strokeStyle = config.axis.lineColor;
+        ctx.lineWidth = config.axis.lineWidth;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Tech Stylized Font (Orbitron)
+        ctx.font = `bold ${config.axis.fontSize}px "Orbitron", "Microsoft Yahei", monospace`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = config.axis.textColor;
+        
+        if(config.axis.glow) {
+            ctx.shadowColor = 'rgba(100, 255, 218, 0.7)';
+            ctx.shadowBlur = 10;
+        }
+
+        gameState.targets.forEach(t => {
+            const tickY = t.y + config.targetSize/2;
+            if (tickY >=0 && tickY <= gameState.canvas.height) {
+                ctx.beginPath();
+                ctx.moveTo(axisX-30, tickY);
+                ctx.lineTo(axisX+30, tickY);
+                ctx.stroke();
+                ctx.fillText(t.label, axisX+45, tickY);
+            }
+        });
+        ctx.shadowBlur = 0;
+    }
+
+    // Spawn Targets (130px + Tech Scale Animation)
+    function spawnTargetInOrder() {
+        const elapsed = (Date.now() - gameState.startTime)/1000;
+        const interval = config.totalShowTime / config.targetCount;
+        const idx = Math.floor(elapsed / interval);
+        if (idx <0 || idx >= targetItemsConfig.length) return;
+        const d = targetItemsConfig[idx];
+        if (gameState.spawnedTargetIds.has(d.id)) return;
+        gameState.spawnedTargetIds.add(d.id);
+
+        const t = {
+            id:d.id, img:new Image(), x:0, y:-config.targetSize,
+            w:config.targetSize, h:config.targetSize, label:d.label,
+            collected:false, speed:config.fallSpeed,
+            scale: 0.8,
+            scaleSpeed: 0.02
+        };
+        t.img.src = d.img;
+
+        t.x = gameState.canvas.width/2 + (d.id%2===0 ? -300 : 240);
+        t.x = Math.max(t.w/2, Math.min(gameState.canvas.width-t.w/2, t.x));
+        gameState.targets.push(t);
+    }
+
+    function spawnObstacle() {
+        const elapsed = (Date.now()-gameState.startTime)/1000;
+        if (elapsed < config.obstacleSpawnStart || elapsed - gameState.lastObstacleSpawnTime < config.obstacleSpawnInterval) return;
+        gameState.lastObstacleSpawnTime = elapsed;
+        const img = gameState.obstacleImgs[Math.floor(Math.random()*gameState.obstacleImgs.length)];
+        const o = {
+            img, x:0, y:-config.obstacleSize.h,
+            w:config.obstacleSize.w, h:config.obstacleSize.h, speed:config.fallSpeed,
+            rotate: 0,
+            rotateSpeed: Math.random() * 2 - 1
+        };
+        const axisX = gameState.canvas.width/2;
+        o.x = Math.random()>0.5 ? axisX-300-Math.random()*100 : axisX+200+Math.random()*100;
+        o.x = Math.max(o.w/2, Math.min(gameState.canvas.width-o.w/2, o.x));
+        gameState.obstacles.push(o);
+    }
+
+    function checkCollision(a,b) {
+        return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
+    }
+
+    function updateGameState() {
+        if (gameState.isGameOver) return;
+        spawnTargetInOrder();
+        spawnObstacle();
+
+        // Target Scale Animation
+        for(let i=gameState.targets.length-1; i>=0; i--){
+            const t = gameState.targets[i];
+            t.y += t.speed;
+            t.scale = Math.min(t.scale + t.scaleSpeed, 1);
+            
+            if (!t.collected && checkCollision(gameState.player, t)) {
+                gameState.score += config.goodScore;
+                playAudio('collect');
+                t.collected = true;
+                gameState.targets.splice(i,1);
+                continue;
+            }
+            if (t.y > gameState.canvas.height) gameState.targets.splice(i,1);
+        }
+
+        // Obstacle Rotation Animation
+        for(let i=gameState.obstacles.length-1; i>=0; i--){
+            const o = gameState.obstacles[i];
+            o.y += o.speed;
+            o.rotate += o.rotateSpeed;
+            
+            if (checkCollision(gameState.player, o)) {
+                gameState.score += config.badScore;
+                playAudio('hit');
+                gameState.obstacles.splice(i,1);
+                if (gameState.score <= config.scoreThreshold) endGame();
+                continue;
+            }
+            if (o.y > gameState.canvas.height) gameState.obstacles.splice(i,1);
+        }
+    }
+
+    // Draw Game Elements (Tech Style)
+    function drawGameElements() {
+        const ctx = gameState.ctx;
+        drawUnifiedBackground();
+        drawAxis();
+
+        // Draw Player
+        if (gameState.player.img.complete) {
+            ctx.save();
+            ctx.shadowColor = 'rgba(100, 255, 218, 0.5)';
+            ctx.shadowBlur = 15;
+            ctx.drawImage(gameState.player.img,
+                gameState.player.x - gameState.player.w/2,
+                gameState.player.y, gameState.player.w, gameState.player.h);
+            ctx.restore();
+        }
+
+        // Draw Targets (Scale Animation)
+        gameState.targets.forEach(t=>{
+            if (t.img.complete) {
+                ctx.save();
+                ctx.translate(t.x, t.y + t.h/2);
+                ctx.scale(t.scale, t.scale);
+                ctx.translate(-t.x, -(t.y + t.h/2));
+                ctx.shadowColor = 'rgba(100, 255, 218, 0.4)';
+                ctx.shadowBlur = 10;
+                ctx.drawImage(t.img, t.x-t.w/2, t.y, t.w, t.h);
+                ctx.restore();
+            }
+        });
+
+        // Draw Obstacles (Rotation Animation)
+        gameState.obstacles.forEach(o=>{
+            if (o.img.complete) {
+                ctx.save();
+                ctx.translate(o.x, o.y + o.h/2);
+                ctx.rotate(o.rotate * Math.PI / 180);
+                ctx.translate(-o.x, -(o.y + o.h/2));
+                ctx.shadowColor = 'rgba(100, 255, 218, 0.3)';
+                ctx.shadowBlur = 8;
+                ctx.drawImage(o.img, o.x-o.w/2, o.y, o.w, o.h);
+                ctx.restore();
+            }
+        });
+
+        // Tech-Style Score/Time (Stylized Font)
+        ctx.fillStyle = '#64ffda';
+        ctx.font = 'bold 28px "Orbitron", monospace';
+        ctx.shadowColor = 'rgba(100, 255, 218, 0.6)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(`SCORE: ${gameState.score}`, 30, 50);
+        ctx.fillText(`TIME: ${gameState.timeLeft}`, gameState.canvas.width-180, 50);
+        ctx.shadowBlur = 0;
+    }
+
+    function gameLoop() {
+        if(gameState.isGameOver) return;
+        updateGameState();
+        drawGameElements();
+        gameState.animationFrame = requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+        gameState.isGameOver = true;
+        clearInterval(gameState.timer);
+        cancelAnimationFrame(gameState.animationFrame);
+        if (gameState.audio.bgm) gameState.audio.bgm.pause();
+        document.getElementById('finalScore').textContent = `SCORE: ${gameState.score}`;
+        document.getElementById('gameOver').style.display = 'flex';
+    }
+
+    // Initialize Game
+    window.addEventListener('load', init);
+</script>
+</body>
+</html>
